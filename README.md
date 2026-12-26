@@ -16,7 +16,8 @@ murphylaw check examples/manual_limits
 1. **The proof.** The decisions are proved in [Dafny](https://dafny.org), for every input and any length of history.
 2. **The Python.** Short, ordinary Python is compared with the proved version on thousands of random cases. Then the
    whole feature runs through every short order of things that can go wrong: restarts, lost replies, a full disk.
-3. **Planted bugs.** Realistic mistakes are put into the code, one at a time. The tests must notice every one.
+3. **Planted bugs.** Realistic mistakes are put into a copy of the code, one at a time,
+   [anywhere in your project](#code-in-other-folders). The tests must notice every one.
 
 This is an early version (0.1), tried on one feature so far: the one below.
 
