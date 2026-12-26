@@ -118,8 +118,16 @@ MurphyLaw is not on PyPI yet. Add it from GitHub:
 uv add --dev git+https://github.com/Aarif1430/murphylaw
 ```
 
-Give your agent the instructions in [`skills/murphylaw/SKILL.md`](skills/murphylaw/SKILL.md). For Claude Code, copy
-that folder into `.claude/skills/` in your project. Then ask for a feature. The agent should:
+Then give your agent the [instructions](skills/murphylaw/SKILL.md). For Claude Code, run this in your project:
+
+```bash
+npx skills add Aarif1430/murphylaw -a claude-code
+```
+
+This uses the open-source [skills](https://github.com/vercel-labs/skills) installer, which needs Node.js. Without it, copy
+`skills/murphylaw` into `.claude/skills/` yourself.
+
+Now ask for a feature. The agent should:
 
 1. Draft `rules.md`, with the open questions, and stop.
 2. Wait for you to approve it, by changing its last line to `Status: APPROVED`.
