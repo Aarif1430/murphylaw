@@ -4,7 +4,8 @@ import argparse
 import sys
 from pathlib import Path
 
-from murphylaw.check import Stopped, check
+from murphylaw.check import check
+from murphylaw.plant import Stopped
 
 
 def main() -> None:

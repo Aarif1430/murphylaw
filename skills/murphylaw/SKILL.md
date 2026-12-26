@@ -89,8 +89,15 @@ Tests that catch nothing also pass. List at least one realistic mistake per rule
 across all the Python you ship:
 
 ```python
-BUGS = [("closes twice", "limits.py", " if not trade.closing]", "]")]  # name, file, right, wrong
+BUGS = [
+    ("closes twice", "limits.py", " if not trade.closing]", "]"),  # name, file, right, wrong
+    ("ignores a refused order", "app/broker.py", "raise Refused", "return", "tests/test_broker.py"),
+]
 ```
+
+Include the code you changed outside the feature's folder: give the file from the project's folder, and as a fifth
+part the tests that should notice. Without it, the feature's own tests run. Bugs are planted in a copy of the project
+without the files git ignores (`.env`, data), so the tests may not need those.
 
 If one is missed, fix the tests, not the list. If it truly changes nothing, replace it and say so.
 

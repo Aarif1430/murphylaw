@@ -5,10 +5,10 @@ from pathlib import Path
 
 import pytest
 
-from murphylaw.check import Stopped, prove
+from murphylaw.check import prove
 from murphylaw.check import test as run_tests
 from murphylaw.cli import run
-from murphylaw.plant import plant
+from murphylaw.plant import Stopped, plant
 
 needs_dafny = pytest.mark.skipif(shutil.which("dafny") is None, reason="Dafny is not installed")
 

@@ -16,7 +16,8 @@ murphylaw check examples/manual_limits
 1. **The proof.** The decisions are proved in [Dafny](https://dafny.org), for every input and any length of history.
 2. **The Python.** Short, ordinary Python is compared with the proved version on thousands of random cases. Then the
    whole feature runs through every short order of things that can go wrong: restarts, lost replies, a full disk.
-3. **Planted bugs.** Realistic mistakes are put into the code, one at a time. The tests must notice every one.
+3. **Planted bugs.** Realistic mistakes are put into a copy of the code, one at a time,
+   [anywhere in your project](#code-in-other-folders). The tests must notice every one.
 
 This is an early version (0.1), tried on one feature so far: the one below.
 
@@ -133,6 +134,22 @@ Now ask for a feature. The agent should:
 2. Wait for you to approve it, by changing its last line to `Status: APPROVED`.
 3. Write the proof, the Python, the tests and the planted bugs, until `murphylaw check` passes.
 4. Tell you what is proved, what is only checked, and what is not covered.
+
+### Code in other folders
+
+A feature often changes code elsewhere in the project. Plant bugs there too: give the file from the project's folder,
+and add the tests that should notice.
+
+```python
+BUGS = [
+    ("closes twice", "limits.py", " if not trade.closing]", "]"),  # in the feature's own folder
+    ("ignores a refused order", "app/broker.py", "raise Refused", "return", "tests/test_broker.py"),
+]
+```
+
+Every bug goes into a temporary copy of your git project, never into your own files. The copy holds what git would
+commit, plus the feature's folder, so files that git ignores, such as `.env` or data, stay out. The tests must pass
+there without a bug first. If one needs an ignored file, give it a pretend one.
 
 Run `murphylaw check` on every pull request too, as [this repository does](.github/workflows/ci.yml), and require
 your own review for changes to `rules.md`. The check runs the feature's code and tests, so use it only on code you
