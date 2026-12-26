@@ -8,16 +8,12 @@ import sys
 import tempfile
 from pathlib import Path
 
-from murphylaw.plant import plant
+from murphylaw.plant import Stopped, plant
 
 PROOF_SECONDS = 30  # for each lemma
 APPROVED = re.compile(r"^Status: APPROVED\b", re.MULTILINE)
 VERIFIED = re.compile(r"finished with (\d+) verified, 0 errors\s*$")
 NO_FINDINGS = "auditor completed with 0 findings"
-
-
-class Stopped(Exception):
-    """Why a feature did not pass."""
 
 
 def check(feature: Path) -> None:
