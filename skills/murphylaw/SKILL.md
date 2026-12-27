@@ -9,12 +9,13 @@ The human reads one page, `rules.md`, and may read nothing else. Everything here
 Needs `dafny`, and `murphylaw` in the project's development dependencies.
 
 The order is fixed: **problem -> rules -> the human approves -> Dafny proof -> Python generated from the proof -> the
-Python for production, compared with the generated one.** Write no proof and no code before the approval.
+Python for production, proved and compared to give the same answers.** Write no proof and no code before the approval.
 
 One folder per feature:
 
 ```text
-rules.md  proof/<name>.dfy  <name>.py  monitor.py  test_<name>.py  test_monitor.py  planted_bugs.py
+rules.md  proof/<name>.dfy  proof/matches/<name>.dfy  <name>.py  monitor.py  test_<name>.py  test_monitor.py
+planted_bugs.py
 ```
 
 `examples/manual_limits` in the MurphyLaw repository is a complete one.
@@ -61,8 +62,31 @@ It is the reference that the production code must match.
 
 - `<name>.py`: the same decisions as short, ordinary, typed Python for production. Its docstring says: to change this,
   first `rules.md`, then the proof, then this file, then run `murphylaw check`.
+  Keep to what can be translated: annotated functions, frozen dataclasses, `int`, `bool`, `str`, `X | None`, `list[X]`,
+  `tuple[X, ...]`, `if`, one-loop comprehensions, `len`, `sum`, `all`, `any`, `+ - *`. A function may call only those
+  above it. The check names the line of anything else.
 - `monitor.py` or similar: the thin part that touches the outside. It decides as little as possible. Look for calls
   that can fail and would skip something important after them.
+
+Then prove that `<name>.py` gives the same answers, in `proof/matches/<name>.dfy`. The check translates `<name>.py` to
+`proof/generated-dfy/<name>.dfy`; read that, and include both sides:
+
+```dafny
+include "../limits.dfy"
+include "../generated-dfy/limits.dfy"
+function ToState(state: limits.State): State { ... }  // the same value on the other side
+lemma Same_after_look(state: limits.State, look: limits.Look, limit: int)
+  ensures ToState(limits.after_look(state, look, limit)) == Next(ToState(state), ToLook(look), limit)
+{ ... }
+```
+
+- One `Same_` lemma for each function, method and property, with exactly its parameters and no `requires`. The check
+  prints the first lines that it expects.
+- The two sides must differ: a lemma that would hold whatever the Python answers is refused.
+- List comprehensions become recursive functions such as `after_look_list1`. Prove a lemma about each by recursion.
+- If a proof fails, first ask whether the Python really differs. Never change the rules or the proved decisions to fit.
+- Code that cannot be translated and cannot be written more simply: leave this file out, and say that the Python is only
+  compared, not proved.
 
 ## 4. Test both
 
@@ -99,7 +123,7 @@ Choose a depth that lets the longest chain you can think of happen, and keep the
 ## 5. Plant bugs: `planted_bugs.py`
 
 Tests that catch nothing also pass. List at least one realistic mistake per rule, and one per thing that can go wrong,
-across all the Python you ship:
+across all the Python you ship, and in every function of `<name>.py`. The proof that it matches must refuse those too:
 
 ```python
 BUGS = [
@@ -123,7 +147,7 @@ uv run murphylaw check path/to/feature
 ## 7. Report, in this order
 
 1. Any rule you could not meet, and any question still open.
-2. What is **proved** (the decisions), what is **compared** (the Python against them) and what is **checked** (the
-   whole feature, up to N events). Never call the last two proved.
+2. What is **proved** (the decisions, and that `<name>.py` matches them, if `proof/matches` has it), what is only
+   **compared** and what is **checked** (the whole feature, up to N events). Never call the last two proved.
 3. What nothing here covers, such as how the real outside behaves.
 4. Planted bugs: how many were caught, and which were missed at first.

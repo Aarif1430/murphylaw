@@ -9,7 +9,7 @@ BUGS = [
     ("locks at once instead of after 5 seconds", "limits.py", CONFIRMED, "True"),
     ("locks a moment too late", "limits.py", CONFIRMED, "look.now - since > CONFIRM_MS"),
     ("misses a loss of exactly the limit", "limits.py", PAST, "self.closed_pnl + sum(pnls) < -limit"),
-    ("ignores very large losses", "limits.py", PAST, f"{PAST} and self.closed_pnl > -(10**8)"),
+    ("ignores very large losses", "limits.py", PAST, f"{PAST} and self.closed_pnl > -100_000_000"),
     ("a missing price counts as zero", "limits.py", "len(pnls) == len(self.trades) and ", ""),
     ("unlocks when the trade recovers", "limits.py", "return State(state.locked)\n", "return State(False)\n"),
     ("closes a trade that is already being closed", "limits.py", " if not trade.closing]", "]"),

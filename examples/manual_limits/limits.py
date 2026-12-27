@@ -1,6 +1,7 @@
 """The decisions behind the manual loss limits. No clock, disk or broker in here.
 
-The same decisions are proved in proof/limits.dfy, and test_limits.py compares the two.
+The same decisions are proved in proof/limits.dfy. proof/matches/limits.dfy proves that this file gives the same
+answers, and test_limits.py compares the two by running them.
 To change what this does: first rules.md, then the proof, then this file, then run `murphylaw check`.
 
 Money is in paise or cents, time in milliseconds.

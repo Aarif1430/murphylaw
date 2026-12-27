@@ -37,7 +37,7 @@ class Planted:
 
 def plant(feature: Path) -> list[Planted]:
     feature = feature.resolve()
-    bugs = _listed(feature / "planted_bugs.py")
+    bugs = listed(feature)
     project = _project(feature)
     with ThreadPoolExecutor(AT_ONCE) as pool:
         # A test that fails in the copy anyway would seem to catch every bug, so try each without one.
@@ -55,7 +55,8 @@ def plant(feature: Path) -> list[Planted]:
         return [result.result() for result in planted]
 
 
-def _listed(file: Path) -> list[Bug]:
+def listed(feature: Path) -> list[Bug]:
+    file = feature / "planted_bugs.py"
     entries = runpy.run_path(str(file)).get("BUGS", []) if file.is_file() else []
     try:
         return [Bug(*entry) for entry in entries]

@@ -8,13 +8,11 @@ import sys
 import tempfile
 from pathlib import Path
 
+from murphylaw.dafny import dafny, verify
+from murphylaw.match import matched, refuse_bugs
 from murphylaw.plant import Stopped, plant
 
-PROOF_SECONDS = 30  # for each lemma
 APPROVED = re.compile(r"^Status: APPROVED\b", re.MULTILINE)
-VERIFIED = re.compile(r"finished with (\d+) verified, 0 errors\s*$")
-EMPTY_RULE = "ensures clause proved using contradictory assumptions"
-NO_FINDINGS = "auditor completed with 0 findings"
 
 
 def check(feature: Path) -> None:
@@ -25,6 +23,11 @@ def check(feature: Path) -> None:
         _say("NOTE: rules.md is not approved yet")
     _say("1. The proof")
     _say(f"   {prove(feature)} parts verified, nothing assumed")
+    files = matched(feature)
+    for file, functions in files.items():
+        _say(f"   {file}: the same answers for every input, in all {functions} of its functions")
+    if not files:
+        _say("   nothing in proof/matches, so the Python is only compared with it, not proved to match")
     _say("2. The Python, against the proof and against what can go wrong")
     _say(f"   {test(feature)}")
     _say("3. Planted bugs")
@@ -36,6 +39,8 @@ def check(feature: Path) -> None:
     if missed := [result for result in results if result.outcome != "caught"]:
         raise Stopped(f"{len(missed)} of {len(results)} planted bugs were not caught")
     _say(f"   {len(results)} of {len(results)} caught")
+    for file in files:
+        _say(f"   {file}: the proof refuses {refuse_bugs(feature, file)} of them too")
 
 
 def prove(feature: Path) -> int:
@@ -43,32 +48,14 @@ def prove(feature: Path) -> int:
     sources = sorted(str(path.relative_to(feature)) for path in (feature / "proof").glob("*.dfy"))
     if not sources:
         raise Stopped("there is no proof/*.dfy")
-    # Anything follows from conditions that cannot all be true, so a proof that rests on them says nothing.
-    # Only a rule's own conclusion counts: single steps rest on them in every honest proof by contradiction.
-    options = (
-        "--warn-contradictory-assumptions",
-        "--allow-warnings",
-        f"--verification-time-limit={PROOF_SECONDS}",
-    )
-    code, output = _dafny(feature, "verify", *options, *sources)
-    verified = VERIFIED.search(output)
-    warnings = [line for line in output.splitlines() if "Warning: " in line]
-    if any(EMPTY_RULE in line for line in warnings):
-        raise Stopped(f"part of the proof is empty: its conditions can never all be true\n{output}")
-    others = [line for line in warnings if "Warning: proved using contradictory assumptions" not in line]
-    if code != 0 or others or verified is None or verified[1] == "0":
-        raise Stopped(f"the proof failed\n{output}")
-    # `verify` accepts what is marked as an axiom, so ask separately whether anything is.
-    code, output = _dafny(feature, "audit", *sources)
-    if code != 0 or NO_FINDINGS not in output:
-        raise Stopped(f"the proof takes something on trust\n{output}")
+    verified = verify(feature, *sources)
     shutil.rmtree(feature / "proof" / "generated-py", ignore_errors=True)
-    code, output = _dafny(
+    code, output = dafny(
         feature, "translate", "py", "--no-verify", "--include-runtime", "-o", "proof/generated", *sources
     )
     if code != 0 or not (feature / "proof" / "generated-py").is_dir():
         raise Stopped(f"Dafny could not write the Python version\n{output}")
-    return int(verified[1])
+    return verified
 
 
 def test(feature: Path) -> str:
@@ -93,16 +80,6 @@ def test(feature: Path) -> str:
     if run.returncode != 0:
         raise Stopped(f"the tests failed\n{output}")
     return output.rpartition("\n")[2]
-
-
-def _dafny(feature: Path, *arguments: str) -> tuple[int, str]:
-    try:
-        run = subprocess.run(
-            ["dafny", *arguments], check=False, cwd=feature, capture_output=True, text=True, encoding="utf-8"
-        )
-    except FileNotFoundError:
-        raise Stopped("Dafny is not installed; see https://dafny.org/latest/Installation") from None
-    return run.returncode, (run.stdout + run.stderr).strip()
 
 
 def _say(text: str) -> None:

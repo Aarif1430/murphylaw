@@ -12,6 +12,7 @@ import _dafny  # ty: ignore[import-not-found]
 import module_ as proved  # ty: ignore[import-not-found]
 
 D = proved.default__
+text = lambda value: _dafny.SeqWithoutIsStrInference(map(_dafny.CodePoint, value))
 option = lambda value: proved.Option_None() if value is None else proved.Option_Some(value)
 
 limits = st.sampled_from([1, 20, 40_000, 2_000_000])
@@ -26,7 +27,7 @@ looks = st.lists(st.tuples(gaps, money, near, trades), max_size=8)
 def both(now, closed, trades):
     ours = py.Look(now, closed, tuple(py.Trade(str(i), pnl, busy) for i, (pnl, busy) in enumerate(trades)))
     theirs = _dafny.SeqWithoutIsStrInference(
-        [proved.Trade_Trade(i, option(p), b) for i, (p, b) in enumerate(trades)]
+        [proved.Trade_Trade(text(str(i)), option(p), b) for i, (p, b) in enumerate(trades)]
     )
     return ours, proved.Look_Look(now, closed, theirs)
 
@@ -45,7 +46,7 @@ def test_same_answers(limit, on_disk, day, later, saved, position, order):
         last_right = proved.Option_Some(look)
         assert (mine.locked, option(mine.past_since)) == (right.locked, right.pastSince)
         actions = list(D.Actions(right, look))
-        assert py.to_close(mine, last) == [str(a.id_) for a in actions if a.is_Close]
+        assert py.to_close(mine, last) == [a.id_.VerbatimString(False) for a in actions if a.is_Close]
     now += later
     assert py.allows(mine, last, now, limit, saved, position, order) == D.Allows(
         right, last_right, now, limit, saved, position, order

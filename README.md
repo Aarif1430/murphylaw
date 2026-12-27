@@ -20,8 +20,9 @@ stop me from opening new ones until tomorrow.
 3. **Proof.** The agent writes the decisions in [Dafny](https://dafny.org), and proves that they follow the rules, for
    every input and any length of history.
 4. **Generated Python.** Dafny turns the proved decisions into Python. It is hard to read, so it is only the reference.
-5. **Python for production.** The agent writes short, readable Python and compares it with the generated one on
-   thousands of random cases.
+5. **Python for production.** The agent writes short, readable Python. MurphyLaw translates its decisions to Dafny and
+   has the agent prove that they give the same answers as the proved ones, for every input. They are also compared
+   with the generated Python on thousands of random cases.
 6. **What can go wrong.** The whole feature runs through every short order of restarts, lost replies, a full disk and so
    on. Then realistic mistakes are planted in a copy of the code, and the tests must notice every one.
 
@@ -73,24 +74,29 @@ then restarts, nothing remembers the lock. So the rule states that exception, fo
 | `rules.md` | The rules, what can go wrong, and the choices made | **You** |
 | `proof/limits.dfy` | The decisions and the rules about them, proved | The agent |
 | `limits.py` | The same decisions as ordinary Python | Anyone |
+| `proof/matches/limits.dfy` | The proof that `limits.py` gives the same answers | The agent |
 | `monitor.py` | The part that talks to the broker, the disk and the clock | Anyone |
 | `test_limits.py` | Compares `limits.py` with the proved version | The agent |
 | `test_monitor.py` | A pretend broker, disk and clock, and 15 kinds of events | The agent |
 | `planted_bugs.py` | 17 mistakes the tests must notice | The agent |
 
-Dafny also writes a Python version of the proof into `proof/generated-py`. It is only used for comparison; the app
-uses `limits.py`. The broker is pretend: the example cannot place an order.
+Two more versions are written on every check, and never shipped: `proof/generated-py` is the proof as Python, and
+`proof/generated-dfy` is `limits.py` as Dafny. The app uses `limits.py`. The broker is pretend: the example cannot place
+an order.
 
 ### How sure is it?
 
 | | How | What that means |
 |---|---|---|
 | The decisions behind rules 1 to 7 | **Proved** | True for every input and a day of any length |
-| `limits.py` | **Compared** | Same answers as the proof on 4,000 random days, with values at and beside the limits |
+| `limits.py` | **Proved** to match | Same answers as those decisions, for every input |
+| `limits.py`, again | **Compared** | Same answers when both run on 4,000 random days, beside the limits too |
 | The whole feature, all nine rules | **Checked** | No rule breaks in any order of up to 8 events: 47,259 sequences |
 
-Only the first row is a proof. It assumes that the clock never runs backwards during the day. What `monitor.py` does,
-such as closing before saving, reading the lock after a restart and waiting before a retry, is checked, not proved.
+The first row assumes that the clock never runs backwards during the day. The second relies on MurphyLaw's own
+translation of `limits.py`, and on values having the types written there. That is why both versions also run side by
+side: a wrong translation would show up as a different answer. What `monitor.py` does, such as closing before saving,
+reading the lock after a restart and waiting before a retry, is checked, not proved.
 
 ## Try it
 
@@ -108,12 +114,14 @@ It takes about a minute and ends like this:
 ```text
 1. The proof
    18 parts verified, nothing assumed
+   limits.py: the same answers for every input, in all 6 of its functions
 2. The Python, against the proof and against what can go wrong
-   3 passed in 21.39s
+   3 passed in 21.60s
 3. Planted bugs
    caught  locks at once instead of after 5 seconds
    ...
    17 of 17 caught
+   limits.py: the proof refuses 9 of them too
 ALL PASSED
 ```
 
@@ -139,6 +147,14 @@ copy `skills/murphylaw` into `.claude/skills/` yourself.
 
 Then type `/murphylaw` and describe the problem, not the solution. The agent drafts `rules.md` and stops. To approve it,
 change its last line to `Status: APPROVED`.
+
+### What the Python for the decisions may use
+
+MurphyLaw translates a small part of Python, and stops with a line number at anything else: whole numbers, text, `None`,
+frozen dataclasses with methods and properties, lists and tuples, `if`, `and`/`or`/`not`, comparisons, `+ - *`, one-loop
+comprehensions, `len`, `sum`, `all` and `any`. There are no loops as statements, dictionaries, division or decimals yet.
+
+This proof is optional for now. Without `proof/matches/<name>.dfy`, the Python is only compared, and the check says so.
 
 ### Code in other folders
 
@@ -219,10 +235,12 @@ The check runs the feature's code and tests, so use it only on code you would ru
 - **It does not enforce approval.** It only points out when `rules.md` is not marked as approved.
 - **The agent chooses the planted bugs**, so they can be too easy.
 
-It also trusts Dafny, Python and its own code to be correct.
+It also trusts Dafny, Python and its own code to be correct, including its translation of your Python. The tests compare
+that translation with the real Python on random inputs.
 
 ## Related projects
 
+- [Nagini](https://github.com/marcoeilers/nagini): proves annotated Python directly, with far more of the language.
 - [lemmafit](https://github.com/midspiral/lemmafit): agents write Dafny that becomes TypeScript, for React apps.
 - [LemmaScript](https://github.com/midspiral/LemmaScript): proves annotated TypeScript directly.
 - [CrossHair](https://github.com/pschanely/CrossHair): searches Python functions for inputs that break a contract.
