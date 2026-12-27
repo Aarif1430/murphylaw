@@ -128,12 +128,25 @@ npx skills add Aarif1430/murphylaw -a claude-code
 This uses the open-source [skills](https://github.com/vercel-labs/skills) installer, which needs Node.js. Without it, copy
 `skills/murphylaw` into `.claude/skills/` yourself.
 
-Now ask for a feature. The agent should:
+Now describe the problem, not the solution:
 
-1. Draft `rules.md`, with the open questions, and stop.
-2. Wait for you to approve it, by changing its last line to `Status: APPROVED`.
-3. Write the proof, the Python, the tests and the planted bugs, until `murphylaw check` passes.
-4. Tell you what is proved, what is only checked, and what is not covered.
+```text
+/murphylaw I trade by hand and don't want to lose more than ₹20,000 in a day. At that point, close my open trades and
+stop me from opening new ones until tomorrow.
+```
+
+What happens next:
+
+1. **Rules.** The agent drafts `rules.md` in plain English, with its open questions, and stops.
+2. **Your approval.** You answer, correct and approve them, by changing the last line to `Status: APPROVED`. No code is
+   written before that.
+3. **Proof.** The agent writes the decisions in Dafny, and proves that they follow your rules.
+4. **Generated Python.** Dafny turns the proved decisions into Python. It is correct but hard to read, so it is only the
+   reference.
+5. **Python for production.** The agent writes short, readable Python, which must give the same answers as the generated
+   one, and the part that talks to the outside world.
+6. **Checks.** `murphylaw check` must pass, with every planted bug caught. The agent then tells you what is proved, what
+   is only checked, and what is not covered.
 
 ### Code in other folders
 
