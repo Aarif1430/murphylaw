@@ -188,9 +188,11 @@ jobs:
       - run: uv run murphylaw check ${{ matrix.feature }}
 ```
 
-Each feature gets its own computer, so you wait only for the slowest. A feature takes from under a minute to several
-minutes, mostly because its tests run again for every planted bug.
+Each feature gets its own computer, so you wait only for the slowest. A feature can take from two to fifteen minutes
+there, several times longer than on a laptop, mostly because its tests run again for every planted bug.
 
+- **Watch your minutes.** On private repositories, GitHub limits the free ones, and this can use them up. If you need
+  them for deployments, leave this workflow out and run `murphylaw check` yourself before you merge.
 - **Block the merge.** A failed check only shows a red cross until you make it a
   [required check](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches).
   Private repositories need a paid GitHub plan for that. Without it, wait for the result before you merge.
