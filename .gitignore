@@ -10,3 +10,4 @@ dist/
 
 # Written by Dafny on every check
 generated-py/
+generated-dfy/

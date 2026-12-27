@@ -3,10 +3,10 @@ const CONFIRM: int := 5000  // milliseconds
 const MAX_AGE: int := 5000  // milliseconds
 
 datatype Option<T> = None | Some(value: T)
-datatype Trade = Trade(id: int, pnl: Option<int>, closing: bool)
+datatype Trade = Trade(id: string, pnl: Option<int>, closing: bool)
 datatype Look = Look(now: int, closedPnl: int, trades: seq<Trade>)
 datatype State = State(locked: bool, pastSince: Option<int>)
-datatype Action = Close(id: int) | Save(locked: bool)
+datatype Action = Close(id: string) | Save(locked: bool)
 
 // ---------- The decisions ----------
 predicate Known(trades: seq<Trade>) { forall t :: t in trades ==> t.pnl.Some? }

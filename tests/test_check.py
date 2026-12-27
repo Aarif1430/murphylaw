@@ -91,6 +91,15 @@ def test_a_rule_that_can_never_apply_is_refused(tmp_path: Path, body: str) -> No
 
 
 @needs_dafny
+def test_an_included_proof_is_verified_too(tmp_path: Path) -> None:
+    folder = feature(tmp_path, proof='include "../elsewhere/wrong.dfy"\n' + GOOD_PROOF)
+    (folder / "elsewhere").mkdir()
+    (folder / "elsewhere" / "wrong.dfy").write_text("lemma Wrong() ensures false {}\n", encoding="utf-8")
+    with pytest.raises(Stopped, match="the proof failed"):
+        prove(folder)
+
+
+@needs_dafny
 def test_an_honest_proof_by_contradiction_passes(tmp_path: Path) -> None:
     # Dafny also warns about "index in range" here, which no marker can silence.
     steps = "if s[0] < 0 { assert s[0] == s[|s| - 1]; assert false; }"
