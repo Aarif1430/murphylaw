@@ -42,8 +42,12 @@ def prove(feature: Path) -> int:
     sources = sorted(str(path.relative_to(feature)) for path in (feature / "proof").glob("*.dfy"))
     if not sources:
         raise Stopped("there is no proof/*.dfy")
-    code, output = _dafny(feature, "verify", f"--verification-time-limit={PROOF_SECONDS}", *sources)
+    # Anything follows from conditions that cannot all be true, so a proof that rests on them says nothing.
+    options = ("--warn-contradictory-assumptions", f"--verification-time-limit={PROOF_SECONDS}")
+    code, output = _dafny(feature, "verify", *options, *sources)
     verified = VERIFIED.search(output)
+    if "contradictory assumptions" in output:
+        raise Stopped(f"part of the proof is empty: its conditions can never all be true\n{output}")
     if code != 0 or verified is None or verified[1] == "0":
         raise Stopped(f"the proof failed\n{output}")
     # `verify` accepts what is marked as an axiom, so ask separately whether anything is.
