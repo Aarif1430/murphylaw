@@ -50,6 +50,9 @@ Move as much as possible into the decisions, including the order of actions, suc
 - Above each lemma, write the rule's English. Then read the lemma alone and check that it says the same.
 - Use whole numbers: paise, cents, milliseconds.
 - Take nothing on trust: no `assume`, `{:axiom}`, `{:extern}` or lemma without a body. The check refuses them.
+- Prove nothing from conditions that cannot all be true. Put a rule's conditions in `requires`, not before `==>` in
+  `ensures`, where the check cannot see that they never hold. In an honest proof by contradiction, mark each `assert`
+  that rests on it with `{:contradiction}`.
 
 ## 3. Generate Python, then write the Python for production
 

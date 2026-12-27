@@ -82,6 +82,21 @@ def test_a_proof_that_fails_or_cheats_is_refused(tmp_path: Path, proof: str) -> 
         prove(feature(tmp_path, proof=proof + "\n"))
 
 
+@needs_dafny
+@pytest.mark.parametrize("body", ["{}", "{ assert {:contradiction} false; }"])
+def test_a_rule_that_can_never_apply_is_refused(tmp_path: Path, body: str) -> None:
+    proof = f"lemma Rule1(x: int) requires x > 5 && x < 5 ensures x == 7 {body}\n"
+    with pytest.raises(Stopped, match="can never all be true"):
+        prove(feature(tmp_path, proof=proof))
+
+
+@needs_dafny
+def test_an_honest_proof_by_contradiction_passes(tmp_path: Path) -> None:
+    steps = "if x < 0 { assert {:contradiction} x * x > 0; assert {:contradiction} false; }"
+    proof = f"lemma Rule1(x: int) requires x * x * x >= 0 ensures x >= 0 {{ {steps} }}\n"
+    assert prove(feature(tmp_path, proof=proof)) == 1
+
+
 @pytest.mark.parametrize("tests", [TEST.replace("6", "7"), "import nothing_here\n", None])
 def test_failing_broken_or_missing_tests_stop_it(tmp_path: Path, tests: str | None) -> None:
     with pytest.raises(Stopped, match="the tests failed"):

@@ -165,6 +165,7 @@ would run anyway.
 - **It cannot tell you that a rule is missing.** It checks what the rules say, not what you meant.
 - **It does not check that the Dafny says the same as your English.** The agent translates it, and can get it wrong.
   [claimcheck](https://github.com/metareflection/claimcheck) works on exactly this problem.
+  MurphyLaw refuses a proof whose conditions can never all be true, but not every rule that says too little.
 - **It does not know how your real broker, database or network behaves.** The pretend one is only as good as what was
   put into it, and longer orders of events than the limit are not tried.
 - **It does not enforce approval.** It only points out when `rules.md` is not marked as approved.
