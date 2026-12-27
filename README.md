@@ -148,11 +148,48 @@ copy `skills/murphylaw` into `.claude/skills/` yourself.
 Then type `/murphylaw` and describe the problem, not the solution. The agent drafts `rules.md` and stops. To approve it,
 change its last line to `Status: APPROVED`.
 
-### What the Python for the decisions may use
+### How your Python is proved
 
-MurphyLaw translates a small part of Python, and stops with a line number at anything else: whole numbers, text, `None`,
-frozen dataclasses with methods and properties, lists and tuples, `if`, `and`/`or`/`not`, comparisons, `+ - *`, one-loop
-comprehensions, `len`, `sum`, `all` and `any`. There are no loops as statements, dictionaries, division or decimals yet.
+The proof is about Dafny code, but your app runs Python. So on every check, MurphyLaw translates the Python decisions to
+Dafny, and Dafny checks the agent's proof that both always give the same answers:
+
+```text
+rules.md ── proof/limits.dfy ───────── proved to follow the rules
+                   ║
+                   ║  proof/matches/limits.dfy: the same answers for every input
+                   ║
+limits.py ── proof/generated-dfy/limits.dfy ── translated on every check
+```
+
+The translator is an ordinary program with fixed rules, not AI, and it does not run your code. One translator serves
+every feature; only the proof that both sides match is new each time. For example, this Python:
+
+```python
+def to_close(state: State, look: Look) -> list[str]:
+    return [trade.id for trade in look.trades if not trade.closing] if state.locked else []
+```
+
+becomes this Dafny, with a small recursive function for the list:
+
+```dafny
+function to_close(state: State, look: Look): seq<string>
+{
+  (if state.locked then to_close_list1(look.trades) else [])
+}
+```
+
+It knows a small part of Python, and stops with a line number at anything else:
+
+| Translated | Not yet | Keep outside the decisions |
+|---|---|---|
+| Whole numbers, text, `None`, `bool` | Dictionaries, enums, decimals | Brokers, databases, networks |
+| Frozen dataclasses, methods, properties | `for` loops, `replace`, `min`, `max` | Clocks, files, randomness |
+| `if`, `and`, `or`, `not`, comparisons | Division | `async` code and threads |
+| `+`, `-`, `*`, `len`, `sum`, `all`, `any` | Imports from your own files | Objects that change |
+| Lists, tuples, one-loop comprehensions | | Libraries such as pandas |
+
+It refuses rather than guesses. Division, for instance, looks the same in both languages, but `-7 // -2` is 3 in Python
+and 4 in Dafny.
 
 This proof is optional for now. Without `proof/matches/<name>.dfy`, the Python is only compared, and the check says so.
 
