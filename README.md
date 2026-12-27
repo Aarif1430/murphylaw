@@ -2,22 +2,31 @@
 
 > Anything that can go wrong will go wrong.
 
-So try all of it first. **Approve one page of rules, let the agent write the code, and check that the code follows the
-rules, even when things go wrong.**
+**Describe a problem, approve one page of rules, and get readable Python, built from decisions that are
+proved to follow them.**
 
-Agents write more code than anyone can review, and their unit tests cover only the cases they thought of. MurphyLaw
-is for the small part of a Python project where a mistake is expensive: limits, order sizes, payments, retries, locks.
-You review the rules, in plain English. One command checks the rest:
+MurphyLaw is for the small part of a Python project where a mistake is expensive: limits, order sizes, payments,
+retries, locks. Agents write more code than anyone can review, so you review the rules instead, in plain English.
 
-```bash
-murphylaw check examples/manual_limits
+You start with the problem, in Claude Code or another coding agent:
+
+```text
+/murphylaw I trade by hand and don't want to lose more than ₹20,000 in a day. At that point, close my open trades and
+stop me from opening new ones until tomorrow.
 ```
 
-1. **The proof.** The decisions are proved in [Dafny](https://dafny.org), for every input and any length of history.
-2. **The Python.** Short, ordinary Python is compared with the proved version on thousands of random cases. Then the
-   whole feature runs through every short order of things that can go wrong: restarts, lost replies, a full disk.
-3. **Planted bugs.** Realistic mistakes are put into a copy of the code, one at a time,
-   [anywhere in your project](#code-in-other-folders). The tests must notice every one.
+1. **Rules.** The agent drafts `rules.md` in plain English, with its open questions, and stops.
+2. **Your approval.** You answer, correct and approve them. No code is written before that.
+3. **Proof.** The agent writes the decisions in [Dafny](https://dafny.org), and proves that they follow the rules, for
+   every input and any length of history.
+4. **Generated Python.** Dafny turns the proved decisions into Python. It is hard to read, so it is only the reference.
+5. **Python for production.** The agent writes short, readable Python and compares it with the generated one on
+   thousands of random cases.
+6. **What can go wrong.** The whole feature runs through every short order of restarts, lost replies, a full disk and so
+   on. Then realistic mistakes are planted in a copy of the code, and the tests must notice every one.
+
+The agent repeats steps 3 to 6 until everything passes. Then it tells you what is proved, what is only checked, and what
+is not covered.
 
 This is an early version (0.1), tried on one feature so far: the one below.
 
@@ -125,15 +134,11 @@ Then give your agent the [instructions](skills/murphylaw/SKILL.md). For Claude C
 npx skills add Aarif1430/murphylaw -a claude-code
 ```
 
-This uses the open-source [skills](https://github.com/vercel-labs/skills) installer, which needs Node.js. Without it, copy
-`skills/murphylaw` into `.claude/skills/` yourself.
+This uses the open-source [skills](https://github.com/vercel-labs/skills) installer, which needs Node.js. Without it,
+copy `skills/murphylaw` into `.claude/skills/` yourself.
 
-Now ask for a feature. The agent should:
-
-1. Draft `rules.md`, with the open questions, and stop.
-2. Wait for you to approve it, by changing its last line to `Status: APPROVED`.
-3. Write the proof, the Python, the tests and the planted bugs, until `murphylaw check` passes.
-4. Tell you what is proved, what is only checked, and what is not covered.
+Then type `/murphylaw` and describe the problem, not the solution. The agent drafts `rules.md` and stops. To approve it,
+change its last line to `Status: APPROVED`.
 
 ### Code in other folders
 
@@ -154,9 +159,6 @@ there without a bug first. If one needs an ignored file, give it a pretend one.
 Run `murphylaw check` on every pull request too, as [this repository does](.github/workflows/ci.yml), and require
 your own review for changes to `rules.md`. The check runs the feature's code and tests, so use it only on code you
 would run anyway.
-
-You can also use the simulator alone, on any Python code, async or not. See
-[`simulate.py`](src/murphylaw/simulate.py) and the [example](examples/manual_limits/test_monitor.py).
 
 ## What it does not do
 

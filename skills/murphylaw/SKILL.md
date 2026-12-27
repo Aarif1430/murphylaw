@@ -8,6 +8,9 @@ description: Build a Python feature whose mistakes are costly from rules a human
 The human reads one page, `rules.md`, and may read nothing else. Everything here exists to make that safe.
 Needs `dafny`, and `murphylaw` in the project's development dependencies.
 
+The order is fixed: **problem -> rules -> the human approves -> Dafny proof -> Python generated from the proof -> the
+Python for production, compared with the generated one.** Write no proof and no code before the approval.
+
 One folder per feature:
 
 ```text
@@ -17,6 +20,9 @@ rules.md  proof/<name>.dfy  <name>.py  monitor.py  test_<name>.py  test_monitor.
 `examples/manual_limits` in the MurphyLaw repository is a complete one.
 
 ## 1. Draft the rules, then stop
+
+Start from the problem the human describes after `/murphylaw`. If there is none, ask for it. If the feature already
+exists, read its code first.
 
 Write `rules.md` in plain English, about one page, with no code or tool names:
 
@@ -29,7 +35,8 @@ Write `rules.md` in plain English, about one page, with no code or tool names:
   silently. Once answered, they become **Choices**.
 - Last line: `Status: DRAFT, not approved`
 
-Show it and wait. Only the human changes that line to `Status: APPROVED`. If a rule later turns out to be wrong or
+Show it and wait. Only the human changes that line to `Status: APPROVED`. Read the line again before step 2; if they
+change the rules later, they approve them again. If a rule later turns out to be wrong or
 impossible, stop and ask, showing the shortest example. Never weaken a rule to make a check pass.
 
 ## 2. Prove the decisions: `proof/<name>.dfy`
@@ -44,10 +51,14 @@ Move as much as possible into the decisions, including the order of actions, suc
 - Use whole numbers: paise, cents, milliseconds.
 - Take nothing on trust: no `assume`, `{:axiom}`, `{:extern}` or lemma without a body. The check refuses them.
 
-## 3. Write the Python
+## 3. Generate Python, then write the Python for production
 
-- `<name>.py`: the same decisions as short, ordinary, typed Python. The generated code is only for comparison. Its
-  docstring says: to change this, first `rules.md`, then the proof, then this file, then run `murphylaw check`.
+`murphylaw check` verifies the proof and has Dafny write Python from it, in `proof/generated-py/`. Run it now: it stops
+at the missing tests, and that is fine. The generated code is long and hard to read, so it is never shipped or edited.
+It is the reference that the production code must match.
+
+- `<name>.py`: the same decisions as short, ordinary, typed Python for production. Its docstring says: to change this,
+  first `rules.md`, then the proof, then this file, then run `murphylaw check`.
 - `monitor.py` or similar: the thin part that touches the outside. It decides as little as possible. Look for calls
   that can fail and would skip something important after them.
 

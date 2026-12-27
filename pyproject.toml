@@ -1,7 +1,7 @@
 [project]
 name = "murphylaw"
 version = "0.1.0"
-description = "Approve one page of rules; check that agent-written Python follows them, even when things go wrong."
+description = "Describe a problem, approve one page of rules, and get Python built from decisions proved to follow them."
 readme = "README.md"
 authors = [{ name = "Aarif Malik" }]
 license = "MIT"
