@@ -33,4 +33,4 @@ The app looks at the day's profit and loss once a second.
 - While a price is missing the loss is unknown, so the app does not lock and closes nothing. It does refuse
   new orders.
 
-Status: DRAFT, not approved
+Status: APPROVED
