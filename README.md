@@ -156,9 +156,55 @@ Every bug goes into a temporary copy of your git project, never into your own fi
 commit, plus the feature's folder, so files that git ignores, such as `.env` or data, stay out. The tests must pass
 there without a bug first. If one needs an ignored file, give it a pretend one.
 
-Run `murphylaw check` on every pull request too, as [this repository does](.github/workflows/ci.yml), and require
-your own review for changes to `rules.md`. The check runs the feature's code and tests, so use it only on code you
-would run anyway.
+### On pull requests
+
+Run the check on every pull request, so that a later change cannot quietly break a rule. For GitHub, save this as
+`.github/workflows/murphylaw.yml`, with your own features in the list:
+
+```yaml
+name: MurphyLaw
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        feature:
+          - path/to/one_feature
+          - path/to/another
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: dafny-lang/setup-dafny-action@v1.9.1
+        with:
+          dafny-version: "4.11.0"
+      - run: uv sync --locked
+      - run: uv run murphylaw check ${{ matrix.feature }}
+```
+
+Each feature gets its own computer, so you wait only for the slowest. A feature takes from under a minute to several
+minutes, mostly because its tests run again for every planted bug.
+
+- **Block the merge.** A failed check only shows a red cross until you make it a
+  [required check](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches).
+  Private repositories need a paid GitHub plan for that. Without it, wait for the result before you merge.
+- **Keep it out of the deployment**, so that it does not slow one down. The run after a merge, on `main`, finds two
+  changes that pass alone but fail together.
+- **The computer starts empty.** It has no `.env`, keys, data or running services. If your code connects to something
+  as soon as it is imported, such as Redis, start it in the workflow or give the tests a pretend one.
+- **Review every change to a `rules.md` yourself.** If the rules, the proof and the code all change together, the check
+  still passes.
+
+If you add a `paths` filter to skip unrelated changes, list everything the feature imports, not only its own folder.
+GitHub leaves a required check that was skipped by such a filter waiting forever, so use one or the other.
+
+The check runs the feature's code and tests, so use it only on code you would run anyway.
 
 ## What it does not do
 
