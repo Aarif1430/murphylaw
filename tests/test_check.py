@@ -92,9 +92,17 @@ def test_a_rule_that_can_never_apply_is_refused(tmp_path: Path, body: str) -> No
 
 @needs_dafny
 def test_an_honest_proof_by_contradiction_passes(tmp_path: Path) -> None:
-    steps = "if x < 0 { assert {:contradiction} x * x > 0; assert {:contradiction} false; }"
-    proof = f"lemma Rule1(x: int) requires x * x * x >= 0 ensures x >= 0 {{ {steps} }}\n"
-    assert prove(feature(tmp_path, proof=proof)) == 1
+    # Dafny also warns about "index in range" here, which no marker can silence.
+    steps = "if s[0] < 0 { assert s[0] == s[|s| - 1]; assert false; }"
+    proof = f"lemma Rule1(s: seq<nat>) requires |s| == 1 ensures s[0] >= 0 {{ {steps} }}\n"
+    assert prove(feature(tmp_path, proof=proof)) > 0
+
+
+@needs_dafny
+def test_other_warnings_still_stop_it(tmp_path: Path) -> None:
+    without_a_body = GOOD_PROOF + "lemma Rule2() ensures false\n"
+    with pytest.raises(Stopped, match="the proof failed"):
+        prove(feature(tmp_path, proof=without_a_body))
 
 
 @pytest.mark.parametrize("tests", [TEST.replace("6", "7"), "import nothing_here\n", None])

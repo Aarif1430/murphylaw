@@ -13,6 +13,7 @@ from murphylaw.plant import Stopped, plant
 PROOF_SECONDS = 30  # for each lemma
 APPROVED = re.compile(r"^Status: APPROVED\b", re.MULTILINE)
 VERIFIED = re.compile(r"finished with (\d+) verified, 0 errors\s*$")
+EMPTY_RULE = "ensures clause proved using contradictory assumptions"
 NO_FINDINGS = "auditor completed with 0 findings"
 
 
@@ -43,12 +44,19 @@ def prove(feature: Path) -> int:
     if not sources:
         raise Stopped("there is no proof/*.dfy")
     # Anything follows from conditions that cannot all be true, so a proof that rests on them says nothing.
-    options = ("--warn-contradictory-assumptions", f"--verification-time-limit={PROOF_SECONDS}")
+    # Only a rule's own conclusion counts: single steps rest on them in every honest proof by contradiction.
+    options = (
+        "--warn-contradictory-assumptions",
+        "--allow-warnings",
+        f"--verification-time-limit={PROOF_SECONDS}",
+    )
     code, output = _dafny(feature, "verify", *options, *sources)
     verified = VERIFIED.search(output)
-    if "contradictory assumptions" in output:
+    warnings = [line for line in output.splitlines() if "Warning: " in line]
+    if any(EMPTY_RULE in line for line in warnings):
         raise Stopped(f"part of the proof is empty: its conditions can never all be true\n{output}")
-    if code != 0 or verified is None or verified[1] == "0":
+    others = [line for line in warnings if "Warning: proved using contradictory assumptions" not in line]
+    if code != 0 or others or verified is None or verified[1] == "0":
         raise Stopped(f"the proof failed\n{output}")
     # `verify` accepts what is marked as an axiom, so ask separately whether anything is.
     code, output = _dafny(feature, "audit", *sources)
